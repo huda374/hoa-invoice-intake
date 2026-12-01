@@ -19,8 +19,8 @@ const ERRORS: Record<string, string> = {
 }
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="grid grid-cols-3 gap-2 border-t border-slate-200 py-2 first:border-t-0">
-    <dt className="text-slate-700">{label}</dt>
+  <div className="grid grid-cols-3 gap-2 border-t border-brand/15 py-2 first:border-t-0">
+    <dt className="text-brand/80">{label}</dt>
     <dd className="col-span-2 break-words">{children}</dd>
   </div>
 )
@@ -41,7 +41,7 @@ export default async function InvoicePage({ params, searchParams }: {
   const status = statusOf(decision.decision, actions[0] ?? null)
   const reasons = holdReasons(results, decision.reason)
   const x: Record<string, any> = (extraction?.raw_json as Record<string, any>) ?? {}
-  const or = (v: unknown) => (v === null || v === undefined || v === '' ? <span className="text-slate-600">not stated</span> : String(v))
+  const or = (v: unknown) => (v === null || v === undefined || v === '' ? <span className="text-brand/75">not stated</span> : String(v))
 
   let overWarning: string | null = null
   if (status === 'held' && workOrder?.approved_cents != null && inv.total_cents != null) {
@@ -55,7 +55,7 @@ export default async function InvoicePage({ params, searchParams }: {
     <>
       <Nav />
       <main className="mx-auto max-w-7xl px-4 py-6">
-        <Link href={status === 'held' ? '/held' : status.startsWith('ready') ? '/ready' : '/rejected'} className="text-blue-800 underline">← Back to the list</Link>
+        <Link href={status === 'held' ? '/held' : status.startsWith('ready') ? '/ready' : '/rejected'} className="text-brand underline">← Back to the list</Link>
 
         {done && <p role="status" className="mt-4 rounded border border-green-500 bg-green-50 p-3 font-medium text-green-900">{done === 'released' ? 'Released for payment' : 'Rejected'}</p>}
         {error && <p role="alert" className="mt-4 rounded border border-red-400 bg-red-50 p-3 text-red-900">{ERRORS[error] ?? ERRORS.invalid}</p>}
@@ -63,7 +63,7 @@ export default async function InvoicePage({ params, searchParams }: {
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">{inv.vendor_name_raw ?? inv.file_name}</h1>
-            <p className="text-slate-700">Invoice {or(inv.invoice_number)} · {inv.work_order_id ?? 'no work order'} · {inv.file_name}</p>
+            <p className="text-brand/80">Invoice {or(inv.invoice_number)} · {inv.work_order_id ?? 'no work order'} · {inv.file_name}</p>
           </div>
           <div className="text-right">
             <div className="text-2xl font-semibold tabular-nums">{dollars(inv.total_cents)}</div>
@@ -74,12 +74,12 @@ export default async function InvoicePage({ params, searchParams }: {
         {/* The reason, always first. */}
         <section aria-labelledby="why" className={`mt-4 rounded border p-4 ${status === 'held' ? 'border-amber-400 bg-amber-50' : status.startsWith('rejected') ? 'border-red-300 bg-red-50' : 'border-green-400 bg-green-50'}`}>
           <h2 id="why" className="text-sm font-semibold uppercase tracking-wide">
-            {status === 'held' ? 'Why is this held?' : status === 'ready_auto' ? 'Why was this approved?' : status === 'ready_released' ? 'Held, then released by a person' : 'Why was this rejected?'}
+            {status === 'held' ? 'Why is this held?' : status === 'ready_auto' ? 'Why was this approved?' : status === 'ready_released' ? 'Held, then released by reviewer' : 'Why was this rejected?'}
           </h2>
           {status === 'held' && (
             <ul className="mt-1 list-disc space-y-2 pl-5">
               {reasons.map((r, k) => (
-                <li key={k}><span className="text-lg font-medium">{r.headline}</span><div className="text-sm text-slate-700">{r.detail}</div></li>
+                <li key={k}><span className="text-lg font-medium">{r.headline}</span><div className="text-sm text-brand/80">{r.detail}</div></li>
               ))}
             </ul>
           )}
@@ -100,14 +100,14 @@ export default async function InvoicePage({ params, searchParams }: {
             <h2 id="pdf" className="mb-2 text-lg font-semibold">Original invoice (PDF)</h2>
             {pdf ? (
               <>
-                <iframe title={`Original PDF of invoice ${inv.invoice_number ?? inv.file_name}`} src={pdf} className="h-[75vh] w-full rounded border border-slate-300 bg-white" />
-                <p className="mt-2 text-sm"><a className="text-blue-800 underline" href={pdf} target="_blank" rel="noreferrer">Open the PDF in a new tab</a> (link expires in one hour)</p>
+                <iframe title={`Original PDF of invoice ${inv.invoice_number ?? inv.file_name}`} src={pdf} className="h-[75vh] w-full rounded border border-brand/30 bg-white" />
+                <p className="mt-2 text-sm"><a className="text-brand underline" href={pdf} target="_blank" rel="noreferrer">Open the PDF in a new tab</a> (link expires in one hour)</p>
               </>
-            ) : <p className="rounded border border-slate-300 bg-white p-4">The PDF could not be loaded right now.</p>}
+            ) : <p className="rounded border border-brand/30 bg-white p-4">The PDF could not be loaded right now.</p>}
           </section>
 
           <div className="space-y-6">
-            <section aria-labelledby="data" className="rounded border border-slate-300 bg-white p-4">
+            <section aria-labelledby="data" className="rounded border border-brand/30 bg-white p-4">
               <h2 id="data" className="mb-2 text-lg font-semibold">What we read from the invoice</h2>
               <dl>
                 <Row label="Vendor">{or(inv.vendor_name_raw)}</Row>
@@ -128,9 +128,9 @@ export default async function InvoicePage({ params, searchParams }: {
               {lines.length > 0 && (
                 <table className="mt-4 w-full text-left text-sm">
                   <caption className="mb-1 text-left font-medium">Line items</caption>
-                  <thead className="bg-slate-100"><tr><th className="px-2 py-1">Description</th><th className="px-2 py-1 text-right">Qty</th><th className="px-2 py-1 text-right">Rate</th><th className="px-2 py-1 text-right">Amount</th></tr></thead>
+                  <thead className="bg-brand/5"><tr><th className="px-2 py-1">Description</th><th className="px-2 py-1 text-right">Qty</th><th className="px-2 py-1 text-right">Rate</th><th className="px-2 py-1 text-right">Amount</th></tr></thead>
                   <tbody>{lines.map((l: any) => (
-                    <tr key={l.line_no} className="border-t border-slate-200 align-top">
+                    <tr key={l.line_no} className="border-t border-brand/15 align-top">
                       <td className="px-2 py-1">{l.description}</td><td className="px-2 py-1 text-right">{l.qty ?? '—'}</td>
                       <td className="px-2 py-1 text-right tabular-nums">{l.unit_cents === null ? '—' : dollars(l.unit_cents)}</td>
                       <td className="px-2 py-1 text-right tabular-nums">{l.line_cents === null ? '—' : dollars(l.line_cents)}</td>
@@ -138,16 +138,16 @@ export default async function InvoicePage({ params, searchParams }: {
                 </table>
               )}
               {workOrder && (
-                <p className="mt-4 text-sm text-slate-700">Work order {workOrder.work_order_id}: {workOrder.description}. Approved for {dollars(workOrder.approved_cents)} by {workOrder.approved_by_raw ?? 'unknown'}{association ? `, for ${association.name}` : ''}.</p>
+                <p className="mt-4 text-sm text-brand/80">Work order {workOrder.work_order_id}: {workOrder.description}. Approved for {dollars(workOrder.approved_cents)} by {workOrder.approved_by_raw ?? 'unknown'}{association ? `, for ${association.name}` : ''}.</p>
               )}
             </section>
 
-            <section aria-labelledby="checks" className="rounded border border-slate-300 bg-white p-4">
+            <section aria-labelledby="checks" className="rounded border border-brand/30 bg-white p-4">
               <h2 id="checks" className="mb-2 text-lg font-semibold">The ten checks</h2>
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-100"><tr><th className="px-2 py-1">Check</th><th className="px-2 py-1">Result</th><th className="px-2 py-1">Details</th></tr></thead>
+                <thead className="bg-brand/5"><tr><th className="px-2 py-1">Check</th><th className="px-2 py-1">Result</th><th className="px-2 py-1">Details</th></tr></thead>
                 <tbody>{results.map((r: any) => (
-                  <tr key={r.rule_no} className="border-t border-slate-200 align-top">
+                  <tr key={r.rule_no} className="border-t border-brand/15 align-top">
                     <td className="px-2 py-2 font-medium">{RULE_PLAIN[r.rule_no]?.name}</td>
                     <td className="px-2 py-2"><ResultBadge outcome={r.outcome} /></td>
                     <td className="px-2 py-2">{r.detail}</td>
@@ -155,30 +155,30 @@ export default async function InvoicePage({ params, searchParams }: {
               </table>
             </section>
 
-            <section aria-labelledby="history" className="rounded border border-slate-300 bg-white p-4">
+            <section aria-labelledby="history" className="rounded border border-brand/30 bg-white p-4">
               <h2 id="history" className="mb-2 text-lg font-semibold">History</h2>
               <ol className="space-y-3 text-sm">
                 <li>
                   <div className="font-medium">Checked automatically: {decision.decision === 'approve' ? 'approved' : decision.decision === 'hold' ? 'held' : 'rejected'}</div>
-                  <div className="text-slate-700">{dateTime(decision.decided_at)} · by the invoice checks (no person involved)</div>
+                  <div className="text-brand/80">{dateTime(decision.decided_at)} · by the invoice checks (no person involved)</div>
                 </li>
                 {actions.map((a: any) => (
                   <li key={a.id}>
                     <div className="font-medium">{a.action === 'release' ? 'Released for payment' : 'Rejected'} by {a.user_email}</div>
-                    <div className="text-slate-700">{dateTime(a.created_at)}</div>
-                    <div className="mt-1 rounded bg-slate-100 p-2">Note: {a.note}</div>
+                    <div className="text-brand/80">{dateTime(a.created_at)}</div>
+                    <div className="mt-1 rounded bg-brand/5 p-2">Note: {a.note}</div>
                   </li>
                 ))}
               </ol>
             </section>
 
-            <section aria-labelledby="act" className="rounded border border-slate-300 bg-white p-4">
+            <section aria-labelledby="act" className="rounded border border-brand/30 bg-white p-4">
               <h2 id="act" className="mb-2 text-lg font-semibold">Release or reject</h2>
-              {status !== 'held' && <p className="text-slate-700">{actions.length > 0 ? 'A person has already acted on this invoice.' : 'Only invoices that were held for review can be released or rejected. This one was not held.'}</p>}
+              {status !== 'held' && <p className="text-brand/80">{actions.length > 0 ? 'A person has already acted on this invoice.' : 'Only invoices that were held for review can be released or rejected. This one was not held.'}</p>}
               {status === 'held' && !user && (
                 <div>
-                  <p className="mb-3 text-slate-700">Anyone can read this page. Releasing or rejecting is recorded under your name, so it needs a login.</p>
-                  <Link href={`/login?next=${encodeURIComponent(`/invoices/${id}`)}`} className="inline-block rounded bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">Log in to release or reject</Link>
+                  <p className="mb-3 text-brand/80">Anyone can read this page. Releasing or rejecting is recorded under your name, so it needs a login.</p>
+                  <Link href={`/login?next=${encodeURIComponent(`/invoices/${id}`)}`} className="inline-block rounded bg-brand px-4 py-2 font-medium text-white hover:bg-brand/85">Log in to release or reject</Link>
                 </div>
               )}
               {status === 'held' && user && (
@@ -192,14 +192,14 @@ export default async function InvoicePage({ params, searchParams }: {
                   )}
                   <label className="block">
                     <span className="font-medium">Note (required)</span>
-                    <span className="block text-sm text-slate-700">Say why. This is saved with your name and the time.</span>
-                    <textarea name="note" required rows={3} maxLength={2000} className="mt-1 w-full rounded border border-slate-400 px-3 py-2" />
+                    <span className="block text-sm text-brand/80">Say why. This is saved with your name and the time.</span>
+                    <textarea name="note" required rows={3} maxLength={2000} className="mt-1 w-full rounded border border-brand/50 px-3 py-2" />
                   </label>
                   <div className="flex flex-wrap gap-3">
-                    <button name="action" value="release" className="rounded bg-blue-800 px-4 py-2 font-medium text-white hover:bg-blue-900">Release for payment</button>
+                    <button name="action" value="release" className="rounded bg-brand px-4 py-2 font-medium text-white hover:bg-brand/85">Release for payment</button>
                     <button name="action" value="reject" className="rounded border border-red-700 px-4 py-2 font-medium text-red-900 hover:bg-red-50">Reject invoice</button>
                   </div>
-                  <p className="text-sm text-slate-700">Signed in as {user.email}.</p>
+                  <p className="text-sm text-brand/80">Signed in as {user.email}.</p>
                 </form>
               )}
             </section>

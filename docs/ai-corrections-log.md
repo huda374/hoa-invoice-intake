@@ -46,6 +46,16 @@ The rule is about whether the vendor was insured on the day the work was done. I
 - **Why:** 
 Failed and unknown aren't the same thing. Failed means we checked and found a problem. Unknown means we couldn't even check, like when there's no work order to compare against. If I put them in one column, someone reading it would think we checked rules that we never actually could. Both still hold the invoice, but the reviewer needs to know which is which.
 
+### 8. Label wording and colour palette
+- **What the AI proposed:** The status label "Released by a person", and a neutral grey/slate palette with blue accents.
+- **What the user changed:** "when payment is released it shows "released by a person" it should instead say "Released by reviewer" with everything else the same. as for the color pallete of the app i want the background color to be #FFFFFF with contrasting color of #1F326C."
+- **Why:** 
+
+### 9. History must be append-only; database tests must not run in parallel
+- **What the AI proposed:** Row level security with an insert policy only, and database test files running in parallel (one of them failed intermittently).
+- **What the user changed:** "review_actions must be append-only for reviewers: confirm there is no UPDATE or DELETE policy for anyone except the service role, and add a test that a reviewer can't edit or delete a history row." and "Flaky test: make the tests that hit the live database run one at a time (not in parallel), then run the full suite 3 times and show me the results."
+- **Why:** 
+
 ## Where the engine caught mistakes in my answer key
 Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
 

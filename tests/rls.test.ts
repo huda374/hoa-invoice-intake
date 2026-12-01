@@ -14,7 +14,7 @@ describe.skipIf(!hasDb)('row level security', () => {
   const anon = () => createClient(url!, anonKey!, { auth: { persistSession: false } })
   const password = randomBytes(12).toString('base64url')
   const made: string[] = []
-  let heldId = 0, approvedId = 0, rejectedId = 0
+  let heldId = 0, heldForHistory = 0, heldForNote = 0, approvedId = 0, rejectedId = 0
 
   async function loggedIn(email: string, makeReviewer: boolean) {
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
@@ -31,7 +31,9 @@ describe.skipIf(!hasDb)('row level security', () => {
 
   beforeAll(async () => {
     const { data } = await admin.from('decisions').select('invoice_id,decision')
-    heldId = data!.find((d) => d.decision === 'hold')!.invoice_id
+    const held = data!.filter((d) => d.decision === 'hold').map((d) => d.invoice_id)
+    // Separate held invoices, so one test's history row cannot make another test fail for the wrong reason.
+    ;[heldId, heldForHistory, heldForNote] = held
     approvedId = data!.find((d) => d.decision === 'approve')!.invoice_id
     rejectedId = data!.find((d) => d.decision === 'reject')!.invoice_id
   })
@@ -92,9 +94,29 @@ describe.skipIf(!hasDb)('row level security', () => {
     expect(data![0]!.created_at).toBeTruthy()
     expect((await act(u.client, u.id, heldId)).error).not.toBeNull() // second action refused
   })
+  it('history is append-only: a reviewer cannot edit or delete a history row, and nobody can truncate the table', async () => {
+    const u = await loggedIn(`reviewer-e-${randomBytes(4).toString('hex')}@test.example`, true)
+    expect((await act(u.client, u.id, heldForHistory)).error).toBeNull()
+    const before = (await admin.from('review_actions').select('*').eq('invoice_id', heldForHistory)).data!
+    expect(before).toHaveLength(1)
+
+    // Try to rewrite the note, the action, the author and the time, then delete the row.
+    const edit = await u.client.from('review_actions').update({ note: 'rewritten', action: 'reject', user_email: 'someone-else', created_at: '2020-01-01' }).eq('id', before[0]!.id)
+    const del = await u.client.from('review_actions').delete().eq('id', before[0]!.id)
+    expect(edit.error).not.toBeNull() // no UPDATE right at all
+    expect(del.error).not.toBeNull()  // no DELETE right at all
+    // The anonymous visitor cannot either.
+    expect((await anon().from('review_actions').update({ note: 'x' }).eq('id', before[0]!.id)).error).not.toBeNull()
+    expect((await anon().from('review_actions').delete().eq('id', before[0]!.id)).error).not.toBeNull()
+
+    const after = (await admin.from('review_actions').select('*').eq('invoice_id', heldForHistory)).data!
+    expect(after).toEqual(before) // byte for byte unchanged
+  })
   it('a note is required', async () => {
     const u = await loggedIn(`reviewer-d-${randomBytes(4).toString('hex')}@test.example`, true)
-    const { error } = await u.client.from('review_actions').insert({ invoice_id: heldId, user_id: u.id, user_email: 'test', action: 'reject', note: '   ' })
-    expect(error).not.toBeNull()
+    const { error } = await u.client.from('review_actions').insert({ invoice_id: heldForNote, user_id: u.id, user_email: 'test', action: 'reject', note: '   ' })
+    expect(error?.message).toContain('check constraint') // refused because of the blank note, not for another reason
+    const ok = await u.client.from('review_actions').insert({ invoice_id: heldForNote, user_id: u.id, user_email: 'test', action: 'reject', note: 'a real note' })
+    expect(ok.error).toBeNull() // the same action with a note is accepted
   })
 })

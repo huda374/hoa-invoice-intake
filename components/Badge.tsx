@@ -3,7 +3,7 @@ import type { Status } from '../lib/web/data'
 // Colour only for meaning, and always with words so it never relies on colour alone.
 const STYLE: Record<Status, { label: string; cls: string }> = {
   ready_auto: { label: 'Approved automatically', cls: 'bg-green-100 text-green-900 ring-green-600/30' },
-  ready_released: { label: 'Released by a person', cls: 'bg-blue-100 text-blue-900 ring-blue-600/30' },
+  ready_released: { label: 'Released by reviewer', cls: 'bg-brand text-white ring-brand' },
   held: { label: 'Held for review', cls: 'bg-amber-100 text-amber-950 ring-amber-600/40' },
   rejected_duplicate: { label: 'Rejected: duplicate', cls: 'bg-red-100 text-red-900 ring-red-600/30' },
   rejected_person: { label: 'Rejected by a person', cls: 'bg-red-100 text-red-900 ring-red-600/30' },

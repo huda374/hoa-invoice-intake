@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-/* One readable sans-serif, neutral palette. Colour is used only for meaning (approved / held / rejected / released by a person). */
+/* One readable sans-serif, neutral palette. Colour is used only for meaning (approved / held / rejected / released by reviewer). */
 @theme {
+  /* The palette: a white page and one dark blue for text, lines and buttons. */
+  --color-brand: #1F326C;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+body { @apply bg-white text-brand antialiased; }
 
 /* Visible keyboard focus everywhere. */
-:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #1F326C; outline-offset: 2px; }
