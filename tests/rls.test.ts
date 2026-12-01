@@ -58,6 +58,15 @@ describe.skipIf(!hasDb)('row level security', () => {
       expect(data ?? [], t).toHaveLength(0)
     }
   })
+  it('a signed-in user who is not a reviewer cannot read internal tables or download from the private bucket', async () => {
+    const u = await loggedIn(`reader-${randomBytes(4).toString('hex')}@test.example`, false)
+    for (const t of ['data_issues', 'vendor_aliases', 'vendor_source_records', 'reviewers']) {
+      const { data } = await u.client.from(t).select('*').limit(1)
+      expect(data ?? [], t).toHaveLength(0)
+    }
+    const { data: path } = await admin.from('invoices').select('storage_path').eq('id', approvedId).single()
+    expect((await u.client.storage.from('invoices').download(path!.storage_path)).error).not.toBeNull()
+  })
   it('an anonymous visitor cannot write anything, and cannot download from the private bucket', async () => {
     const { error } = await anon().from('review_actions').insert({ invoice_id: heldId, user_id: '00000000-0000-0000-0000-000000000000', user_email: 'x', action: 'release', note: 'x' })
     expect(error).not.toBeNull()

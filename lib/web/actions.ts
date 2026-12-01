@@ -2,9 +2,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { alreadyApprovedOn, getInvoice, statusOf } from './data'
+import { safeNext } from './safe-next'
 import { supabaseServer } from './supabase'
-
-const safeNext = (n: FormDataEntryValue | null) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/held')
 
 export async function signIn(formData: FormData) {
   const next = safeNext(formData.get('next'))

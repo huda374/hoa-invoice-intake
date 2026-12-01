@@ -11,7 +11,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed:reviewer": "tsx scripts/seed-reviewer.ts"
+    "seed:reviewer": "tsx scripts/seed-reviewer.ts",
+    "issues": "tsx scripts/export-issues.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.15.0",
