@@ -18,7 +18,6 @@ coverage/
 # next
 next-env.d.ts
 .vercel
-.env*
 
 # playwright scratch (contains signed links)
 .playwright-mcp/
