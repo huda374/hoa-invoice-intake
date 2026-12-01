@@ -81,6 +81,11 @@ Failed and unknown aren't the same thing. Failed means we checked and found a pr
 - **What the user changed:** "review_actions must be append-only for reviewers: confirm there is no UPDATE or DELETE policy for anyone except the service role, and add a test that a reviewer can't edit or delete a history row." and "Flaky test: make the tests that hit the live database run one at a time (not in parallel), then run the full suite 3 times and show me the results."
 - **Why:** TODO (user): write the reason in your own words.
 
+### 10. Rejected label to match
+- **What the AI proposed:** "Rejected by a person" (left unchanged when the released label was changed).
+- **What the user changed:** "Change "Rejected by a person" to "Rejected by reviewer" to match."
+- **Why:** TODO (user): write the reason in your own words.
+
 ## Where the engine caught mistakes in my answer key
 Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
 

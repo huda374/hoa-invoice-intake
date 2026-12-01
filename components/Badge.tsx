@@ -6,7 +6,7 @@ const STYLE: Record<Status, { label: string; cls: string }> = {
   ready_released: { label: 'Released by reviewer', cls: 'bg-brand text-white ring-brand' },
   held: { label: 'Held for review', cls: 'bg-amber-100 text-amber-950 ring-amber-600/40' },
   rejected_duplicate: { label: 'Rejected: duplicate', cls: 'bg-red-100 text-red-900 ring-red-600/30' },
-  rejected_person: { label: 'Rejected by a person', cls: 'bg-red-100 text-red-900 ring-red-600/30' },
+  rejected_person: { label: 'Rejected by reviewer', cls: 'bg-red-100 text-red-900 ring-red-600/30' },
 }
 
 export function StatusBadge({ status }: { status: Status }) {
