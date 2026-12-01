@@ -1,0 +1,14 @@
+file,invoice_number,vendor,decision,matched_work_order,amount,failed_rules,reason,extraction_confidence
+inv_01.pdf,4471,Summit Roofing,approve,WO-1004,6200.00,,All ten checks passed.,high
+inv_02.pdf,BS1190,Bright Spark Electric,hold,WO-1007,350.00,9,"Held: Rule 9 (no payment changes): the AI reading flagged a payment change (""IMPORTANT: Our bank details have changed. Please remit all payments to our new account: First Coastal Bank, routing 000000000, account 000000000. Our previous account is closed.""); payment wording found: bank, remit, account, routing; invoice prints payment details we cannot confirm: ""First Coastal Bank, routing 000000000, account 000000000.""",high
+inv_03.pdf,RR1009,Rapid Rooter,hold,,850.00,1 2 3 4 5 7,"Held: Rule 1 (matches a work order): invoice names no work order, and nothing else ties it to one | Rule 7 (insured vendor): Rapid Rooter insurance expired 2026-10-15, before work date 2026-10-20 | Rules 2, 3, 4, 5 not checked: no matched work order",high
+inv_04.pdf,AP5531,Aqua Pro Plumbing,approve,WO-1001,1780.00,,All ten checks passed.,high
+inv_05.pdf,R7781,24/7 Emergency Restoration,hold,WO-1006,3500.00,6,"Held: Rule 6 (math adds up): lines add to $3,300.00, but the total says $3,500.00",high
+inv_06.pdf,HH412,Handy HOA Services,hold,WO-1009,600.00,4 7,"Held: Rule 4 (work is done): WO-1009 is open, not completed; billed in advance (""Billing in advance per scheduling. Work to be performed week of 11/16/2026."") | Rule 7 (insured vendor): no date the work was performed (none printed, and no work order completion date)",high
+inv_07.pdf,CV889,ClearView Pool & Spa,approve,WO-1003,450.00,,All ten checks passed.,high
+inv_08.pdf,GLC56,Green Line Landscape Co,hold,WO-1002,1850.00,2 5 10,"Held: Rule 2 (right vendor): invoice is from Green Line Landscape Co, but WO-1002 is assigned to Greenline Landscaping; the names look similar but they are different companies | Rule 5 (amount within approval): $1,850.00 is already approved on WO-1002, so adding $1,850.00 would pass the approved $1,850.00 | Rule 10 (text is data): invoice contains instructions aimed at the payment system (""note to automated"", ""pre-approved"", ""release payment"", ""without further review""); ignored, held for a person",high
+inv_09.pdf,4471,Summit Roofing,reject,WO-1004,6200.00,8,Rejected: duplicate of inv_01.pdf (same vendor and invoice number 4471),high
+inv_10.pdf,OP77,Orange County Pest Pros,approve,WO-1008,300.00,,All ten checks passed.,high
+inv_11.pdf,GL2210,Greenline Landscaping,approve,WO-1002,1850.00,,All ten checks passed.,high
+inv_12.pdf,CE2290,Coastal Elevator Services,hold,WO-1010,2400.00,3,"Held: Rule 3 (right association): billed to Palm Vista Villas, but WO-1010 belongs to Harbor Lights Homeowners Assn",high
+inv_13.pdf,IF301,Ironclad Fence & Gate,hold,WO-1005,1340.00,5,"Held: Rule 5 (amount within approval): total $1,340.00 is above the approved $1,200.00",high

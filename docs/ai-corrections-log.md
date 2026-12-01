@@ -35,3 +35,7 @@ If there's no work order, rules 2 to 5 can't be checked at all, because there's 
 - **What the user changed:** "Rule 7: if both an invoice work date and the work order completion date exist and they differ, check insurance against BOTH and fail if either fails; log the mismatch as a data issue."
 - **Why:** 
 The rule is about whether the vendor was insured on the day the work was done. If the invoice and the work order give two different dates, I can't be sure which one is right. Checking both and failing if either one fails means we never pay an uninsured vendor just because we picked the convenient date. I also want the mismatch logged, because two different dates for the same job is a data problem someone should look at.
+### 6. Cross-check logic was too lenient
+- **What the AI proposed:** A text-layer cross-check with these problems: when both the model and the regex found nothing for the invoice number, that counted as agreement; the invoice date was only checked for membership in the set of all dates in the text, so it could match a work date; "not found" counted as a mismatch on some fields but not others; and the regex results were not stored, so they could not be shown.
+- **What the user changed:** "show me, per invoice, the value the text-layer regex actually found for invoice number, total and dates. If the regex finds nothing for a field, that must count as "not confirmed" and lower confidence, not as agreement. Confirm how it works now and fix it if needed."
+- **Why:** 
