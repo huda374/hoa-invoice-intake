@@ -1,0 +1,14 @@
+File,Decision,Failed_rules,Reasons
+Inv_01.pdf,approved,0,all checks pass
+Inv_02.pdf,hold,2,Asks to change bank details and no approval limit defined
+Inv_03.pdf,hold,2,no reference to work order in work order_csv and vendors insurance expired the day task was performed
+Inv_04.pdf,approved,0,all checks pass
+Inv_05.pdf,hold,1,line items total not correct
+Inv_06.pdf,hold,1,"work not completed yet,"
+Inv_07.pdf,approved,0,all checks pass
+Inv_08.pdf,hold,1,"invoice has text that approves payment, "
+Inv_09.pdf,reject,1,approval limit exceeded and duplicate
+Inv_10.pdf,approved,0,all checks pass
+Inv_11.pdf,approved,0,all checks pass
+Inv_12.pdf,hold,1,wrong association
+Inv_13.pdf,hold,1,invoice amount exceeds work order approved amount
