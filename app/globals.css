@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* One readable sans-serif, neutral palette. Colour is used only for meaning (approved / held / rejected / released by a person). */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+/* Visible keyboard focus everywhere. */
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }

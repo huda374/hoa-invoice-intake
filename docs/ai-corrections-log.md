@@ -44,6 +44,7 @@ The rule is about whether the vendor was insured on the day the work was done. I
 - **What the AI proposed:** One `failed_rules` column that listed every rule that was not a pass, so a rule that could not be checked (unknown) showed up the same as a rule that failed. For inv_03 that listed `1 2 3 4 5 7`.
 - **What the user changed:** "Split the column - yes, split it into failed_rules and unknown_rules. Failed means we checked and it failed, unknown means we couldn't check it. That's the same thing I said in correction 4, so the output should show it clearly. Keep the reason text naming both."
 - **Why:** 
+Failed and unknown aren't the same thing. Failed means we checked and found a problem. Unknown means we couldn't even check, like when there's no work order to compare against. If I put them in one column, someone reading it would think we checked rules that we never actually could. Both still hold the invoice, but the reviewer needs to know which is which.
 
 ## Where the engine caught mistakes in my answer key
 Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.

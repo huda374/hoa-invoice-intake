@@ -14,3 +14,11 @@ coverage/
 .vercel/
 .DS_Store
 .claude/settings.local.json
+
+# next
+next-env.d.ts
+.vercel
+.env*
+
+# playwright scratch (contains signed links)
+.playwright-mcp/
