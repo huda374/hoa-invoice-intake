@@ -90,6 +90,7 @@ Final decision: reject if R8 fails. Else approve only if all rules are true. Els
 ## Phase 3 rules engine: as built
 Code: `src/rules/` (`rules.ts` one function per rule, `engine.ts` decision, `helpers.ts`, `facts.ts`, `context.ts`, `run.ts`). `npm run decide` stores `rule_results` and `decisions` and writes `output/invoice_decisions.csv`. Tests: `tests/rules.test.ts`, `tests/engine.test.ts`, `tests/e2e.test.ts`.
 
+- **Failed vs unknown:** `decisions.failed_rules` lists rules we checked and that failed. `decisions.unknown_rules` lists rules we could not check. Both block approval, and the reason text names both. The CSV has both columns.
 - **Decision:** reject only if rule 8 fails. Approve only if all ten rules pass AND extraction is `ok` with `high` confidence. Everything else is a hold. The reason is one line naming every failed or unknown rule. Rules skipped because no work order matched are grouped ("Rules 2, 3, 4, 5 not checked: no matched work order").
 - **Order:** invoices are processed by invoice date, then "resent / second notice" last, then file name. This decides which copy is the original (rule 8) and who uses the approved money first (rule 5), so database row order never matters.
 - **Rule 2:** the name or alias must resolve to the work order's vendor, and the invoice's phone OR email must match our records. A mismatch in only one of them is noted, not failed. If the invoice prints neither, the rule is `unknown`. Vendor address is not compared (it is not stored). Name similarity appears only as a hint in the detail text.

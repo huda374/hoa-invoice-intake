@@ -39,3 +39,21 @@ The rule is about whether the vendor was insured on the day the work was done. I
 - **What the AI proposed:** A text-layer cross-check with these problems: when both the model and the regex found nothing for the invoice number, that counted as agreement; the invoice date was only checked for membership in the set of all dates in the text, so it could match a work date; "not found" counted as a mismatch on some fields but not others; and the regex results were not stored, so they could not be shown.
 - **What the user changed:** "show me, per invoice, the value the text-layer regex actually found for invoice number, total and dates. If the regex finds nothing for a field, that must count as "not confirmed" and lower confidence, not as agreement. Confirm how it works now and fix it if needed."
 - **Why:** 
+"None disagreed" only means something if the check actually found values to compare. When I asked what happened when the regex found nothing, it turned out a blank on both sides counted as a match. A check that passes when there's nothing to check isn't a check. Now a field only counts as confirmed when both sides actually found it and it's the same.
+### 7. Split failed and unknown rules in the output
+- **What the AI proposed:** One `failed_rules` column that listed every rule that was not a pass, so a rule that could not be checked (unknown) showed up the same as a rule that failed. For inv_03 that listed `1 2 3 4 5 7`.
+- **What the user changed:** "Split the column - yes, split it into failed_rules and unknown_rules. Failed means we checked and it failed, unknown means we couldn't check it. That's the same thing I said in correction 4, so the output should show it clearly. Keep the reason text naming both."
+- **Why:** 
+
+## Where the engine caught mistakes in my answer key
+Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
+
+- **inv_02**
+  - What I had: hold because the invoice asks to change bank details, and "no approval limit defined".
+  - What was actually right: hold for the bank-details change only. WO-1007 is manager-approved for $350 and its association (HL-04) has a $1,500 manager limit, so the limit is defined and not exceeded.
+- **inv_08**
+  - What I had: hold because the invoice has text that approves payment.
+  - What was actually right: three reasons. Rule 2, wrong vendor (Green Line Landscape Co is not Greenline Landscaping, the vendor assigned to WO-1002). Rule 5, inv_11 already used up the work order's approved amount. Rule 10, the text on the invoice that approves payment.
+- **inv_09**
+  - What I had: reject because "approval limit exceeded and duplicate".
+  - What was actually right: reject as a duplicate only (rule 8). inv_09 is a resent copy of inv_01; WO-1004 is board-approved, so being above the $5,000 manager limit is not a failure.

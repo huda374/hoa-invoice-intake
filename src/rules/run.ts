@@ -34,13 +34,13 @@ const csvCell = (v: string | number | null) => {
 }
 
 export function writeDecisionsCsv(outcomes: Outcome[], ctx: Awaited<ReturnType<typeof contextFromDb>>, path = 'output/invoice_decisions.csv') {
-  const header = ['file', 'invoice_number', 'vendor', 'decision', 'matched_work_order', 'amount', 'failed_rules', 'reason', 'extraction_confidence']
+  const header = ['file', 'invoice_number', 'vendor', 'decision', 'matched_work_order', 'amount', 'failed_rules', 'unknown_rules', 'reason', 'extraction_confidence']
   const rows = [...outcomes].sort((a, b) => a.invoice.fileName.localeCompare(b.invoice.fileName)).map(({ invoice: i, decision: d }) => {
     const full = { ...ctx, allInvoices: [], priorApproved: [] }
     const vendor = resolveVendor(i, full)?.canonical_name ?? i.vendorName
     return [i.fileName, i.invoiceNumberNorm, vendor, d.decision, d.matchedWorkOrderId,
       i.totalCents === null ? null : (i.totalCents / 100).toFixed(2),
-      d.failedRules.join(' '), d.reason, i.extraction.status === 'ok' ? i.extraction.confidence : i.extraction.status]
+      d.failedRules.join(' '), d.unknownRules.join(' '), d.reason, i.extraction.status === 'ok' ? i.extraction.confidence : i.extraction.status]
   })
   mkdirSync('output', { recursive: true })
   writeFileSync(path, [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n') + '\n')
@@ -56,7 +56,7 @@ export async function runDecide(db: SupabaseClient, dataDir = 'data') {
       { onConflict: 'invoice_id,rule_no' }).select('rule_no'))
     await must(db.from('decisions').upsert({
       invoice_id: i.id, decision: d.decision, reason: d.reason, matched_work_order_id: d.matchedWorkOrderId,
-      failed_rules: d.failedRules, decided_at: new Date().toISOString(),
+      failed_rules: d.failedRules, unknown_rules: d.unknownRules, decided_at: new Date().toISOString(),
     }, { onConflict: 'invoice_id' }).select('invoice_id'))
     await must(db.from('invoices').update({ work_order_id: d.matchedWorkOrderId }).eq('id', i.id).select('id'))
     for (const r of results.filter((x) => x.dataIssue)) {

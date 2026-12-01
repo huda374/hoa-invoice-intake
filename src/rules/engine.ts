@@ -21,16 +21,17 @@ function extractionGate(inv: InvoiceFacts): string | null {
 export function decide(inv: InvoiceFacts, results: RuleResult[], ctx: Ctx): Decision {
   const matched = matchWorkOrder(inv, ctx)?.work_order_id ?? null
   const notPassed = results.filter((r) => r.passed !== true)
-  const failedRules = notPassed.map((r) => r.rule)
+  const failedRules = results.filter((r) => r.passed === false).map((r) => r.rule)
+  const unknownRules = results.filter((r) => r.passed === 'unknown').map((r) => r.rule)
   const rule8 = results.find((r) => r.rule === 8)!
 
   if (rule8.passed === false) {
-    return { decision: 'reject', reason: `Rejected: ${rule8.detail}`, failedRules: [8], matchedWorkOrderId: matched }
+    return { decision: 'reject', reason: `Rejected: ${rule8.detail}`, failedRules: [8], unknownRules: [], matchedWorkOrderId: matched }
   }
 
   const gate = extractionGate(inv)
   if (notPassed.length === 0 && gate === null) {
-    return { decision: 'approve', reason: 'All ten checks passed.', failedRules: [], matchedWorkOrderId: matched }
+    return { decision: 'approve', reason: 'All ten checks passed.', failedRules: [], unknownRules: [], matchedWorkOrderId: matched }
   }
 
   // One line, every failed or unknown rule. Rules that were not evaluated for the same reason are grouped.
@@ -43,7 +44,7 @@ export function decide(inv: InvoiceFacts, results: RuleResult[], ctx: Ctx): Deci
     parts.push(`Rule ${r.rule} (${RULE_NAMES[r.rule]}): ${r.detail}`)
   }
   if (skipped.length > 0) parts.push(`Rules ${skipped.join(', ')} not checked: no matched work order`)
-  return { decision: 'hold', reason: `Held: ${parts.join(' | ')}`, failedRules, matchedWorkOrderId: matched }
+  return { decision: 'hold', reason: `Held: ${parts.join(' | ')}`, failedRules, unknownRules, matchedWorkOrderId: matched }
 }
 
 export type Outcome = { invoice: InvoiceFacts; results: RuleResult[]; decision: Decision }

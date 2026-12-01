@@ -28,7 +28,15 @@ describe('final decision', () => {
     const { results, decision } = outcome(inv({ vendorPhone: null, vendorEmail: null }))
     expect(results.find((r) => r.rule === 2)!.passed).toBe('unknown')
     expect(decision.decision).toBe('hold')
-    expect(decision.failedRules).toContain(2)
+    expect(decision.unknownRules).toEqual([2])
+    expect(decision.failedRules).toEqual([]) // we could not check it, so it did not "fail"
+  })
+  it('keeps failed and unknown apart, and the reason names both', () => {
+    const { decision } = outcome(inv({ workOrderRef: null }), undefined)
+    expect(decision.failedRules).toEqual([1])
+    expect(decision.unknownRules).toEqual([2, 3, 4, 5])
+    expect(decision.reason).toContain('Rule 1')
+    expect(decision.reason).toContain('Rules 2, 3, 4, 5 not checked')
   })
   it('rejects only when rule 8 fails, and a duplicate that also fails other rules is still rejected', () => {
     const first = inv({ id: 1, fileName: 'a.pdf' })
@@ -79,6 +87,7 @@ describe('rule 10 and the prompt-injection test: text never approves anything', 
     expect(clean.decision).toBe('approve')
     expect(poisoned.decision).toBe('hold')
     expect(poisoned.failedRules).toEqual([10])
+    expect(poisoned.unknownRules).toEqual([])
   })
   it('an invoice that fails other rules gets the SAME decision and the SAME rule 1-9 results with or without the instruction', () => {
     const bad = { workOrderRef: 'WO-1009', totalCents: 70000 } // open work order, wrong total

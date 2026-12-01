@@ -66,6 +66,9 @@ export type Ctx = {
 export type Decision = {
   decision: 'approve' | 'hold' | 'reject'
   reason: string
+  /** Rules we checked and that failed. */
   failedRules: number[]
+  /** Rules we could not check (missing or unclear data). Also block approval. */
+  unknownRules: number[]
   matchedWorkOrderId: string | null
 }
