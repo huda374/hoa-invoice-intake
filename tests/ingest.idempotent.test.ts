@@ -8,7 +8,9 @@ describe.skipIf(!hasDb)('ingestion against the database', () => {
     const db = serviceClient()
     const first = await runIngest('data', db)
     const second = await runIngest('data', db)
-    expect(second).toEqual(first)
+    // Only the tables ingestion writes. Other test files run in parallel and briefly add review actions, so those are excluded.
+    const owned = ['associations', 'association_streets', 'vendors', 'vendor_source_records', 'vendor_aliases', 'work_orders', 'invoices']
+    for (const t of owned) expect(second[t], t).toBe(first[t])
     expect(first.invoices).toBe(13)
     expect(first.vendors).toBe(13)
   })
