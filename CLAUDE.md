@@ -36,6 +36,7 @@ TypeScript everywhere. Supabase (Postgres, Storage, Auth) with SQL migrations in
 - **As-of date is the constant `AS_OF` (2026-11-01).** Never use the system clock for business logic.
 - **Money is integer cents.** Dates are ISO strings. **Missing stays NULL**: never 0, never `""`, never a guessed default. A missing approval limit is unknown, not zero and not unlimited.
 - **Rules are pure functions** `(invoice, ctx) -> { rule, passed: true | false | 'unknown', detail }`. `unknown` blocks approval exactly like `false`. No rule reads text to approve anything.
+- **`decide` re-runs the PDF-text cross-check itself** (`src/extract/crosscheck.ts`); never rely on the stored `confidence` alone.
 - **Reject only on rule 8.** Approve only if all ten pass AND extraction is `ok` with `high` confidence.
 - **`failed_rules` means checked and failed. `unknown_rules` means could not check.** Keep them apart everywhere.
 - The AI returns text exactly as printed; our code converts it. The AI never does arithmetic or normalization.

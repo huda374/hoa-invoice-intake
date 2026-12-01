@@ -2,7 +2,11 @@
 // so the failure paths (bad JSON, API down) can be tested without an API key.
 import { parseDate, parseMoneyToCents } from '../lib/clean'
 import { ExtractionSchema, type Extraction } from './schema'
+import { checkFields, normalizeInvoiceNumber, type FieldCheck } from './crosscheck'
 import type { TextLayer } from './textlayer'
+
+export { normalizeInvoiceNumber }
+export type { FieldCheck }
 
 /** The API cannot be reached or will not serve us right now (no key, network, auth, rate limit, 5xx). Not retried. */
 export class ApiUnavailableError extends Error {}
@@ -12,15 +16,6 @@ export class RequestFailedError extends Error {}
 export class ModelOutputError extends Error {}
 
 export type ModelCall = (pdfBase64: string) => Promise<{ rawText: string; modelId: string }>
-
-export type FieldCheck = {
-  field: string
-  model: string | null
-  text_layer: string | null
-  // confirmed = both found and equal. disagrees = both found and different.
-  // not_found = the text-layer regex found nothing (or the model gave nothing): NOT confirmed.
-  result: 'confirmed' | 'disagrees' | 'not_found'
-}
 
 export type CrossCheck = {
   text_layer: boolean
@@ -40,37 +35,25 @@ export type ExtractionOutcome = {
   crosscheck: CrossCheck
 }
 
-export const normalizeInvoiceNumber = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '')
-
-/** Compare the model's critical fields with what the text-layer regex found.
- *  A field is only 'confirmed' when both sides found a value and the values agree.
- *  Finding nothing is NOT agreement. Any check that is not confirmed means low confidence. */
+/** Compare the model's critical fields with what the text-layer regex found (see crosscheck.ts).
+ *  Any check that is not confirmed means low confidence. */
 export function crossCheck(parsed: Extraction, layer: TextLayer): CrossCheck {
   if (layer.text === null) return { text_layer: false, found: null, checks: [], mismatches: [] }
-  const checks: FieldCheck[] = []
-  const add = (field: string, model: string | null, text: string | null) => {
-    const result = model === null || text === null ? 'not_found' : model === text ? 'confirmed' : 'disagrees'
-    checks.push({ field, model, text_layer: text, result })
+  const start = parseDate(parsed.work_date_start)
+  const end = parseDate(parsed.work_date_end)
+  const { checks, mismatches } = checkFields({
+    invoiceNumberNorm: parsed.invoice_number ? normalizeInvoiceNumber(parsed.invoice_number) : null,
+    totalCents: parseMoneyToCents(parsed.total),
+    invoiceDate: parseDate(parsed.invoice_date),
+    workDateStart: start, workDateEnd: end,
+  }, layer)
+  // A work date the AI printed but our code cannot read is also not confirmed.
+  for (const [label, raw, iso] of [['work date start', parsed.work_date_start, start], ['work date end', parsed.work_date_end, end]] as const) {
+    if (raw !== null && iso === null) {
+      checks.push({ field: label, model: raw, text_layer: null, result: 'not_found' })
+      mismatches.push(`${label}: not confirmed (AI ${raw} is not a readable date)`)
+    }
   }
-
-  add('invoice number', parsed.invoice_number ? normalizeInvoiceNumber(parsed.invoice_number) : null,
-    layer.invoice_number ? normalizeInvoiceNumber(layer.invoice_number) : null)
-  const cents = parseMoneyToCents(parsed.total)
-  add('total (cents)', cents === null ? null : String(cents), layer.total_cents === null ? null : String(layer.total_cents))
-  add('invoice date', parseDate(parsed.invoice_date), layer.invoice_date)
-
-  // Work dates are only checked when the model reports one: it must appear somewhere in the text.
-  for (const [label, raw] of [['work date start', parsed.work_date_start], ['work date end', parsed.work_date_end]] as const) {
-    if (raw === null) continue
-    const iso = parseDate(raw)
-    if (iso === null) { checks.push({ field: label, model: raw, text_layer: null, result: 'not_found' }); continue }
-    checks.push({ field: label, model: iso, text_layer: layer.dates.includes(iso) ? iso : null, result: layer.dates.includes(iso) ? 'confirmed' : 'not_found' })
-  }
-
-  const mismatches = checks.filter((c) => c.result !== 'confirmed').map((c) =>
-    c.result === 'disagrees'
-      ? `${c.field}: model ${c.model} vs text layer ${c.text_layer}`
-      : `${c.field}: not confirmed (model ${c.model ?? 'nothing'}, text layer ${c.text_layer ?? 'nothing found'})`)
   return {
     text_layer: true,
     found: { invoice_number: layer.invoice_number, invoice_date: layer.invoice_date, total_cents: layer.total_cents, dates: layer.dates },

@@ -61,6 +61,11 @@ Failed and unknown aren't the same thing. Failed means we checked and found a pr
 - **What the user changed:** "Change "Rejected by a person" to "Rejected by reviewer" to match."
 - **Why:** 
 
+### 11. The decision step must re-run the cross-check itself
+- **What the AI proposed:** The text-layer cross-check ran once, when the AI's reading was extracted, and stored a `confidence` flag. The decision step trusted that stored flag.
+- **What the user changed:** "make decide re-run the text-layer cross-check itself instead of trusting the stored confidence flag. Add tests."
+- **Why:** 
+
 ## Where the engine caught mistakes in my answer key
 Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
 

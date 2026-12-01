@@ -2,6 +2,7 @@
 //   reject  if rule 8 FAILS (a duplicate, and only a duplicate, is rejected)
 //   approve only if all ten rules PASS and the extraction is usable and confirmed
 //   hold    for everything else, with a one-line reason naming every rule that failed or is unknown
+import { crossCheckFromPdfText } from '../extract/crosscheck'
 import { EXTRACTION_HOLD_REASON } from '../extract/status'
 import { NOT_EVALUATED_NO_WO, RULE_NAMES, invoiceOrder, matchWorkOrder } from './helpers'
 import { ALL_RULES } from './rules'
@@ -11,9 +12,18 @@ export function evaluate(inv: InvoiceFacts, ctx: Ctx): RuleResult[] {
   return ALL_RULES.map((rule) => rule(inv, ctx))
 }
 
+/** Why the AI's reading cannot be used, or null if it can. Two independent conditions both have to be fine:
+ *  1. the extraction worked and was stored as high confidence, and
+ *  2. the PDF's own text, re-read right now by plain code, agrees with the AI on invoice number, total and dates.
+ *  Condition 2 is recomputed here, so approval never rests on a stored flag alone. */
 function extractionGate(inv: InvoiceFacts): string | null {
   const s = inv.extraction.status
   if (s !== 'ok') return EXTRACTION_HOLD_REASON[s === 'not_run' ? 'not_run' : s]
+  const fresh = crossCheckFromPdfText({
+    invoiceNumberNorm: inv.invoiceNumberNorm, totalCents: inv.totalCents, invoiceDate: inv.invoiceDate,
+    workDateStart: inv.workDateStart, workDateEnd: inv.workDateEnd,
+  }, inv.pdfText)
+  if (fresh.mismatches.length > 0) return `${EXTRACTION_HOLD_REASON.low_confidence}: ${fresh.mismatches.join('; ')}`
   if (inv.extraction.confidence !== 'high') return EXTRACTION_HOLD_REASON.low_confidence
   return null
 }
