@@ -22,3 +22,6 @@ next-env.d.ts
 
 # playwright scratch (contains signed links)
 .playwright-mcp/
+
+# the company brief is not part of the repo
+docs/brief/
