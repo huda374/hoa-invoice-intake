@@ -1,0 +1,37 @@
+# AI corrections log
+
+Entries are the user's own corrections to AI output, in their words. This file feeds AI_USE.md.
+
+## 2026-12-01: Phase 0 review (plan for data-audit.md and architecture.md)
+
+### 1. Rule 5, approval authority
+- **What the AI proposed:** Rule 5 as total ≤ work order approved amount only. The manager limit was not applied on top, and a NULL approved amount fails.
+- **What the user changed:** "Rule 5 – approval authority (my interpretation, document it as an assumption in architecture.md): the brief says board-approved work orders may exceed the manager limit, which implies a manager-approved work order may NOT. So: if a work order's approver is the manager and its approved amount exceeds that association's manager limit, the approval is invalid → rule 5 fails. If the association's limit is NULL (SM-03, WB-05) and the approver is the manager, rule 5 is unknown → hold. Board-approved amounts may exceed the limit."
+- **Why:** 
+The brief says a board-approved work order can go over the manager limit, which tells me a manager-approved one can't. Claude was only checking the invoice against the work order amount, but if the work order itself was approved by someone who didn't have the authority, then that amount means nothing. I'd rather hold it than pay on an approval that was never valid.
+
+### 2. Aqua Pro merge, service cities
+- **What the AI proposed:** Merge V01 and V02 and take the union of their service cities.
+- **What the user changed:** "do not take the union of service cities. Keep both raw values on record and log the conflict as unresolved (city isn't an Option B rule, so it doesn't affect decisions)."
+- **Why:** 
+At first I didn't want to combine the city lists because the two records didn't match on Lake Forest. When I looked again, the two records are clearly the same company (same phone, same email, same insurance date, just "Inc." added to the name), and the brief says the same company can show up under slightly different names. So I trust both records and combined the cities. It doesn't change any decision anyway, since cities aren't an Option B rule.
+
+**Revised 2026-12-01:** on review I reversed this and kept the union. Why: 
+
+### 3. List every failing rule per invoice
+- **What the AI proposed:** A headline reason per invoice in the audit.
+- **What the user changed:** "For every invoice, list ALL rules that fail or are unknown, not just the headline reason (e.g. check whether inv_02's generic "Homeowners Association" bill-to fails rule 3; list every failing rule for inv_03)."
+- **Why:** 
+The brief asks for every rule that failed, not just the main reason. Also, if a manager releases a held invoice after fixing one problem, they need to know if there were other problems too. Otherwise they'd fix one thing and pay an invoice that's still wrong.
+
+### 4. Dependent rules when no work order is matched
+- **What the AI proposed:** Rules 2-5 for inv_03 left as "unknown or fail" without a fixed convention.
+- **What the user changed:** "When a rule can't be evaluated because an earlier rule found no work order (inv_03, rules 2-5), mark it 'unknown' with detail "not evaluated: no matched work order", not 'fail'."
+- **Why:** 
+If there's no work order, rules 2 to 5 can't be checked at all, because there's nothing to compare the vendor, association, status or amount against. Calling them "failed" would be misleading, since it makes it look like we checked and found a problem. "Unknown – not evaluated" is the honest answer, and it still holds the invoice.
+
+### 5. Rule 7, invoice work date vs work order completion date
+- **What the AI proposed:** Use the printed invoice work date, and fall back to the work order completion date only if there is none.
+- **What the user changed:** "Rule 7: if both an invoice work date and the work order completion date exist and they differ, check insurance against BOTH and fail if either fails; log the mismatch as a data issue."
+- **Why:** 
+The rule is about whether the vendor was insured on the day the work was done. If the invoice and the work order give two different dates, I can't be sure which one is right. Checking both and failing if either one fails means we never pay an uninsured vendor just because we picked the convenient date. I also want the mismatch logged, because two different dates for the same job is a data problem someone should look at.

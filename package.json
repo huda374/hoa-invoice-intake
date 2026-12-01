@@ -1,0 +1,25 @@
+{
+  "name": "hoa-invoice-intake",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ingest": "tsx scripts/ingest.ts",
+    "test": "vitest run",
+    "extract": "tsx scripts/extract.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "unpdf": "^2.2.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

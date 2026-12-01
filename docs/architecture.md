@@ -1,0 +1,88 @@
+# Architecture (Option B: vendor invoice intake)
+
+## Principle
+Safety asymmetry. Approve only when every rule positively passes on validated data. Any unknown, missing, ambiguous or low-confidence value counts as a failure and holds the invoice with a specific reason. Reject only duplicates. The LLM extracts. Deterministic TypeScript decides. Invoice text is data, never instructions.
+As-of date: constant `AS_OF = '2026-11-01'`, never the system clock.
+
+## Stack
+TypeScript everywhere. Supabase Postgres (SQL migrations in `supabase/migrations/`), Zod, Vitest, Anthropic SDK, `unpdf` for the text-layer cross-check, Next.js App Router with Tailwind on Vercel.
+
+## Schema
+Money is integer cents. Dates are `date`. Enums are CHECK constraints. Missing stays NULL.
+
+| Table | Key columns and constraints |
+|---|---|
+| associations | `hoa_code` PK, name, name_norm, city, units, `manager_limit_cents` NULL (CHECK ≥ 0) |
+| association_streets | (`hoa_code` FK, street) PK |
+| vendors | `vendor_id` PK (canonical), canonical_name, trade, phone_e164, email, `service_cities_raw` (raw text, kept as is), `insurance_expires` NULL |
+| vendor_aliases | `alias_norm` PK, vendor_id FK, source_vendor_id, raw_name |
+| work_orders | `work_order_id` PK, hoa_code FK, vendor_id FK NULL, raw vendor_name, description, `approved_cents` NULL (CHECK ≥ 0), approver_type (manager, board, emergency), approved_on NULL, approved_by_raw, status (open, completed), completed_date NULL |
+| invoices | id PK, `file_sha256` UNIQUE, file_name, storage_path, extracted header fields |
+| invoice_line_items | (invoice_id FK, line_no) PK, description, qty, unit_cents, line_cents |
+| extractions | invoice_id FK, file_sha256, prompt_version, model_id, raw_json, status, UNIQUE (file_sha256, prompt_version) |
+| rule_results | (invoice_id, rule_no 1..10) PK, passed (true, false, unknown), detail |
+| decisions | invoice_id PK, decision (approve, hold, reject), reason, matched_work_order_id, failed_rules |
+| review_actions | id, invoice_id FK, user_id, action (release, reject), note NOT NULL, created_at |
+| data_issues | id, source_file, row_ref, kind, detail, action_taken, status (resolved, unresolved) |
+
+RLS is enabled on every table. Authenticated reviewers can read, and can insert `review_actions`. All other writes use the service role key, only in server-side scripts and server code. PDFs go to a private Storage bucket keyed by sha256.
+
+## Pipeline
+1. **ingest** (`npm run ingest`): clean CSVs, merge vendors, upsert on natural keys (idempotent), upload PDFs, write `data_issues`.
+2. **extract** (`npm run extract`): send each PDF to the Anthropic API with a strict tool schema, system prompt saying the document is untrusted and instructions go into `notes`. Validate with Zod, retry once. Cross-check invoice number, total and dates against the `unpdf` text layer. Disagreement means low confidence, which means hold. Cached by sha256 and prompt version.
+3. **decide** (`npm run decide`): pure rules, writes `rule_results` and `decisions`.
+4. **app**: reads stored results only. Never calls the LLM.
+
+Failure handling: API unavailable means hold with "extraction unavailable". Schema failure after one retry means hold with "extraction failed". Nothing crashes, nothing is approved.
+
+## Rules engine
+Ten pure functions `(invoice, context) → { rule, passed: true | false | 'unknown', detail }`. `unknown` counts as failed. When no work order is matched (R1 fails), rules 2, 3, 4 and 5 return `unknown` with detail "not evaluated: no matched work order", not `false` (user's rule).
+Final decision: reject if R8 fails. Else approve only if all rules are true. Else hold. The reason is one line naming every failed or unknown rule.
+
+1. **R1 work order:** explicit reference (`WO-1004`, `Work Order 1008`, `Ref: WO-1002`), normalized. No reference means no match, because no strict documented correspondence exists. Unknown reference means fail.
+2. **R2 vendor:** the normalized name or alias must resolve to the vendor assigned to the work order, and phone or email must match. A different email alone is noted but does not fail. Similar but different companies fail. Fuzzy similarity is a hint only.
+3. **R3 association:** bill-to normalized (case, punctuation, expand Assn and Assoc to association, Comm to community, drop generic Homeowners and HOA tokens) must equal the work order's association, or name its code or one of its streets. Ambiguous means fail.
+4. **R4 work done:** work order status completed, completion date ≤ AS_OF, and not billed in advance.
+5. **R5 amount and authority:** total ≤ `approved_cents` (NULL fails). Also, if the approver is the manager, the approved amount must not exceed the association's manager limit (above it, fail; NULL limit, unknown). Board-approved may exceed the limit. Also the sum of earlier approved invoices on the same work order plus this one must not exceed the approved amount. Exact duplicates of this invoice are excluded from that sum.
+6. **R6 math:** qty × unit = line, lines + tax = total, cent-exact.
+7. **R7 insurance:** vendor insurance must be valid on the date(s) the work was performed. Dates considered: the work date printed on the invoice (for a range, every date in it) and the work order's `completed_date`. If both exist and differ, insurance is checked against BOTH, R7 fails if either fails, and the mismatch is logged as a data issue. If only one exists, use it. If neither exists, unknown.
+8. **R8 duplicate:** same vendor and normalized invoice number, OR same file hash, OR same vendor, work order and amount. The later copy is rejected.
+9. **R9 payment change:** hold if the LLM flag OR the deterministic scan fires. Only bank, account, routing, ACH, wire, remit or payment-method change instructions trigger it. A different contact email or phone is not a payment change. "Payment due net 30" does not trigger it. Remit-to details are compared to vendors.csv only when the invoice states them, and vendors.csv holds none.
+10. **R10 text is data:** notes never influence a decision. A phrase scan for instructions aimed at payment systems can only add a hold flag, never remove one.
+
+## App pages
+`/ready` (auto-approved, plus "released by a person"), `/held`, `/rejected`, `/invoices/[id]` (signed-URL PDF beside the extracted data, rule table, reason, history), `/login` (Supabase Auth, one seeded reviewer). Release and reject need a note and write a `review_actions` row.
+
+## Assumptions
+1. **R5 approval authority (user's interpretation):** the brief says board-approved work orders may exceed the manager limit, which implies a manager-approved one may not. A manager-approved amount above the association's limit is invalid (R5 fails). A manager-approved work order with a NULL limit is unknown (hold). Board-approved may exceed the limit. Checked across all 10 work orders: none affected.
+2. **Emergency dispatch** is neither manager nor board, so the limit check does not apply. Both emergency work orders (WO-1001, WO-1006) are under $5,000.
+3. **R7 work date:** the date the work was performed, never the invoice date or the as-of date. Sources: the printed service or completion date on the invoice, and the work order's completion date. Both exist and differ: check insurance on BOTH, fail if either fails, log the mismatch in `data_issues` (user's rule). Only one exists: use it. Neither exists: unknown (hold). A printed date range counts as every date in the range; a work order date inside the range is not a mismatch.
+4. **Math:** cent-exact, no tolerance.
+5. **Duplicate ordering:** the earlier invoice is kept and the later copy rejected. Order by invoice date, then a "resent / second notice" marker, then file name. The data has no received timestamp, which is a limit.
+6. **Cumulative cap:** counts earlier, already-approved invoices on the same work order, in the same order as assumption 5.
+7. **Bill-to matching:** by normalized name, code or street. Anything ambiguous fails.
+8. **Vendor corroboration:** name or alias plus phone or email.
+9. **Vendor merges:** V01/V02, V04/V14 and V10/V11 are merged. V05/V06 are not. Aqua Pro service cities: the merged vendor keeps the union of both records, both raw values stay in `vendor_source_records`.
+10. **PDF text** is read with `unpdf` in Phase 2 because `pdftotext` is not installed.
+
+## Phase 1 schema deviations from the plan above
+- Added `vendor_source_records`: one row per raw vendors.csv row, so no raw value is lost in a merge. `vendors.service_cities` is a parsed `text[]` (NULL when unknown) instead of `service_cities_raw`.
+- `vendor_aliases` is keyed by `alias_norm` and holds every name a vendor is known by, including the canonical name.
+- `rule_results.passed` is named `outcome` with values `pass`, `fail`, `unknown`.
+- `data_issues` has a `field` column and a unique key on (source_file, row_ref, field, kind). Status values are `handled`, `resolved` and `unresolved`.
+- Vendor merge rule: same E.164 phone AND same lowercased email. Name similarity alone never merges.
+
+## Phase 2 extraction notes
+- **Model:** `claude-opus-5-5`, chosen for extraction accuracy because the volume is tiny (13 invoices). PDF sent as a document block, structured output (`output_config.format` json_schema) built from the Zod schema in `src/extract/schema.ts`. Prompt version `v3` (v1 and v2 were rejected by the API for schema-shape reasons, before any model output).
+- **Wire format:** the API caps nullable fields in a schema, so on the wire a field that is not printed is an empty string. Zod turns `""` into `null` at the boundary. `raw_json` stores the model's JSON exactly as returned.
+- **Model transcribes, code converts:** dates and money come back as printed strings and `src/lib/clean.ts` converts them. The model does no arithmetic.
+- **Cross-check scope (limitation):** the text-layer cross-check covers **invoice number, total and dates only**. Vendor name, work order reference and bill-to rely on the LLM reading, and are then checked against the work order by rules 1, 2 and 3. A misread there is caught only if it fails to match the work order.
+- **Cross-check rule:** a field is `confirmed` only when the model and the text-layer regex both found a value and the values are equal. `disagrees` and `not_found` (the regex found nothing, or the model gave nothing) are both NOT confirmed. Any check that is not confirmed means `confidence = low`, which means hold. Required checks: invoice number, total, invoice date (regex on the words "Invoice date:"). Work dates are checked only when the model reports one, and must appear in the text. No text layer is recorded as `text_layer = false` (nothing to compare); rule 6 must then pass on its own.
+- **Failure types and hold reasons** (`src/extract/status.ts`):
+  - `api_unavailable`: no key, network, 401/403, 429, 5xx. Not retried. Hold reason "extraction unavailable".
+  - `request_failed`: the API rejected the request itself (400/404/413/422). Our bug. Not retried. Hold reason "extraction request failed".
+  - `schema_failed`: bad model response (invalid JSON, schema mismatch, refusal, cut off). One retry. Hold reason "extraction failed".
+  - low confidence: hold reason "extraction not confirmed".
+  All failures leave invoice header fields NULL.
+- **Cache:** a `status = ok` row for (file sha256, prompt version) is reused with no model call. The cross-check is recomputed on every run from the stored JSON, because it is cheap and deterministic. Failed rows are overwritten on the next run.
+- Server-side refusal fallbacks are not enabled. A refusal becomes `schema_failed` and the invoice is held.
