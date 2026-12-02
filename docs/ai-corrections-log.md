@@ -50,21 +50,25 @@ Failed and unknown aren't the same thing. Failed means we checked and found a pr
 - **What the AI proposed:** The status label "Released by a person", and a neutral grey/slate palette with blue accents.
 - **What the user changed:** "when payment is released it shows "released by a person" it should instead say "Released by reviewer" with everything else the same. as for the color pallete of the app i want the background color to be #FFFFFF with contrasting color of #1F326C."
 - **Why:** 
+I wanted it to match the HOA website to some extent so it looks aligned and not too generic.
 
 ### 9. History must be append-only; database tests must not run in parallel
 - **What the AI proposed:** Row level security with an insert policy only, and database test files running in parallel (one of them failed intermittently).
 - **What the user changed:** "review_actions must be append-only for reviewers: confirm there is no UPDATE or DELETE policy for anyone except the service role, and add a test that a reviewer can't edit or delete a history row." and "Flaky test: make the tests that hit the live database run one at a time (not in parallel), then run the full suite 3 times and show me the results."
 - **Why:** 
+The history is the record of who released or rejected what and when. If anyone can edit or delete it, it's not a record. When Claude deleted a test row during Phase 4, it showed me that was possible, so now reviewers can only add history, never change or delete it, and there's a test for that.
 
 ### 10. Rejected label to match
 - **What the AI proposed:** "Rejected by a person" (left unchanged when the released label was changed).
 - **What the user changed:** "Change "Rejected by a person" to "Rejected by reviewer" to match."
 - **Why:** 
+I wanted it to sound a bit professional and not generic like "person" the viewer must know who rejected which invoice. Hence the reviewer email and time is also stamped with the decision accordngly.
 
 ### 11. The decision step must re-run the cross-check itself
 - **What the AI proposed:** The text-layer cross-check ran once, when the AI's reading was extracted, and stored a `confidence` flag. The decision step trusted that stored flag.
 - **What the user changed:** "make decide re-run the text-layer cross-check itself instead of trusting the stored confidence flag. Add tests."
 - **Why:** 
+Approval is the one step that can never be wrong. If it relies on a confidence value saved earlier, anyone who edits that value in the database could get an invoice approved. Re-checking at decision time means the approval is based on the PDF itself, not on something stored.
 
 ## Where the engine caught mistakes in my answer key
 Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.

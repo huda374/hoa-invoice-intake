@@ -8,6 +8,16 @@
 
 **Safety asymmetry.** An invoice that should not be paid must never be approved. So an invoice is approved only when every rule positively passes on validated data. Anything unknown, missing, ambiguous or low-confidence counts as a failure and the invoice is held with a reason. The AI only reads the PDF. Plain code decides. Text on an invoice is data, never an instruction.
 
+## Video walkthrough
+(https://www.loom.com/share/98c484bbb1524225a2ac9c3182da90bb)
+
+The tricky invoice in the video is inv_08. The vendor check I describe is `rule2Vendor` in
+[src/rules/rules.ts](if (billed.vendor_id !== wo.vendor_id) {
+    const hint = similarNameHint(billed.canonical_name, assigned.canonical_name) ? '; the names look similar but they are different companies' : ''
+    return result(2, false, `invoice is from ${billed.canonical_name}, but ${wo.work_order_id} is assigned to ${assigned.canonical_name}${hint}`)
+  }). 
+The screen share didn't capture VS Code, so here's the code I'm referring to.
+
 ## Result on the 13 invoices
 
 | Decision | Invoices |
