@@ -6,7 +6,7 @@ Inv_04.pdf,approved,0,all checks pass
 Inv_05.pdf,hold,1,line items total not correct
 Inv_06.pdf,hold,1,"work not completed yet,"
 Inv_07.pdf,approved,0,all checks pass
-Inv_08.pdf,hold,3,wrong vendor and work order already used up, alongside the approval text
+Inv_08.pdf,hold,2,wrong vendor and work order already used up, alongside the approval text
 Inv_09.pdf,reject,1,duplicate
 Inv_10.pdf,approved,0,all checks pass
 Inv_11.pdf,approved,0,all checks pass
