@@ -10,7 +10,7 @@ I'd sit with the person who pays vendors today and watch them do it before chang
 - What they don't trust. What would make them comfortable letting an invoice be paid without a person touching it.
 
 
-## Next two automations
+## Next automations
 1. **Intake**: pull invoices from the shared inbox or portal, classify them, and drop anything that is not an invoice. Today someone opens each one.
 2. **Vendor follow-up on held invoices**: draft (not send) a message asking for the missing work order number or a corrected total. Most holds are fixable by the vendor.
 - Later candidates: matching payments back to invoices, vendor insurance expiry reminders.
