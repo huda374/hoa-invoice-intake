@@ -7,14 +7,10 @@ I'd sit with the person who pays vendors today and watch them do it before chang
 - Who owns the vendor records. Who updates insurance certificates, contact details and bank details, and how often they're out of date. In my case study, messy vendor data caused more problems than the invoices did.
 - How bank-detail changes are handled now. Is there a call-back to a known number? Who's allowed to approve it? This is the biggest fraud risk, so I need the real process, not the written one.
 - Where payment actually happens. Which accounting system, how payments get keyed in, and what month-end looks like, so the queue feeds into it instead of creating double entry.
-- What they don't trust. What would make them comfortable letting an invoice be paid without a person touching it.
 
-
-## Next automations
+## Next two automations
 1. **Intake**: pull invoices from the shared inbox or portal, classify them, and drop anything that is not an invoice. Today someone opens each one.
-2. **Vendor follow-up on held invoices**: draft (not send) a message asking for the missing work order number or a corrected total. Most holds are fixable by the vendor.
-- Later candidates: matching payments back to invoices, vendor insurance expiry reminders.
-3. **Vendor records the system can trust**: The insurance rule and the payment-change rule both depend on vendor details, which go out of date. I'd automate collecting insurance certificates and send reminders before they expire. I'd also keep a verified record of each vendor's bank details, which can only be changed after calling the vendor on a known number. That fixes the biggest gap in my current system: a fake invoice that copies a real vendor's details would pass every rule today, because the system doesn't know where each vendor actually gets paid.
+2. **Vendor records the system can trust**: The insurance rule and the payment-change rule both depend on vendor details, which go out of date. I'd automate collecting insurance certificates and send reminders before they expire. I'd also keep a verified record of each vendor's bank details, which can only be changed after calling the vendor on a known number. That fixes the biggest gap in my current system: a fake invoice that copies a real vendor's details would pass every rule today, because the system doesn't know where each vendor actually gets paid.
 
 
 ## How to measure success
