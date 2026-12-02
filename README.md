@@ -9,13 +9,18 @@
 **Safety asymmetry.** An invoice that should not be paid must never be approved. So an invoice is approved only when every rule positively passes on validated data. Anything unknown, missing, ambiguous or low-confidence counts as a failure and the invoice is held with a reason. The AI only reads the PDF. Plain code decides. Text on an invoice is data, never an instruction.
 
 ## Video walkthrough
-(https://www.loom.com/share/98c484bbb1524225a2ac9c3182da90bb)
+[Watch the walkthrough on Loom](https://www.loom.com/share/98c484bbb1524225a2ac9c3182da90bb)
 
 The tricky invoice in the video is inv_08. The vendor check I describe is `rule2Vendor` in
-[src/rules/rules.ts](if (billed.vendor_id !== wo.vendor_id) {
-    const hint = similarNameHint(billed.canonical_name, assigned.canonical_name) ? '; the names look similar but they are different companies' : ''
-    return result(2, false, `invoice is from ${billed.canonical_name}, but ${wo.work_order_id} is assigned to ${assigned.canonical_name}${hint}`)
-  }). 
+[src/rules/rules.ts](src/rules/rules.ts#L25):
+
+```ts
+if (billed.vendor_id !== wo.vendor_id) {
+  const hint = similarNameHint(billed.canonical_name, assigned.canonical_name) ? '; the names look similar but they are different companies' : ''
+  return result(2, false, `invoice is from ${billed.canonical_name}, but ${wo.work_order_id} is assigned to ${assigned.canonical_name}${hint}`)
+}
+```
+
 The screen share didn't capture VS Code, so here's the code I'm referring to.
 
 ## Result on the 13 invoices
@@ -69,7 +74,7 @@ Needs Node 20+, a free Supabase project, an Anthropic API key, and (to deploy) a
 6. `npm run extract` reads the PDFs with the AI (13 calls, then cached). Writes `output/extractions_review.md` for checking by eye.
 7. `npm run decide` applies the rules, stores the results and writes `output/invoice_decisions.csv`.
 8. `npm run seed:reviewer` creates the one reviewer account (`REVIEWER_PASSWORD=... npm run seed:reviewer`, or it prints a generated password once).
-9. `npm test` runs the whole suite (about 146 tests, 35 seconds). Test files run one at a time because several use the live database.
+9. `npm test` runs the whole suite (167 tests in 9 files, about 42 seconds). Test files run one at a time because several use the live database.
 10. `npm run dev` runs the app locally at http://localhost:3000.
 11. Deploy: set `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in the Vercel project (never in the repo) and run `vercel --prod`. The production URL must not have Vercel's own login in front of it.
 
@@ -133,7 +138,7 @@ Other commands: `npm run issues` regenerates [`docs/data-issues.md`](docs/data-i
 
 ## Repo layout
 
-`src/ingest` cleaning and loading · `src/extract` AI reading and cross-check · `src/rules` the ten rules and the decision · `app/`, `components/`, `lib/web/` the web app · `supabase/migrations/` SQL · `scripts/` the `npm run` entry points · `tests/` · `docs/` audit, architecture, decision log, Task 4 draft, corrections log · `output/` generated CSV and the extraction review.
+`src/ingest` cleaning and loading · `src/extract` AI reading and cross-check · `src/rules` the ten rules and the decision · `app/`, `components/`, `lib/web/` the web app · `supabase/migrations/` SQL · `scripts/` the `npm run` entry points · `tests/` · `docs/` audit, architecture, [decision log](docs/2026-12-01-initial-build.md), [Task 4 plan](docs/task4-plan.md), corrections log · `output/` generated CSV and the extraction review.
 
 ## AI use
 

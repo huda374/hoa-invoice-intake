@@ -71,7 +71,7 @@ I wanted it to sound a bit professional and not generic like "person" the viewer
 Approval is the one step that can never be wrong. If it relies on a confidence value saved earlier, anyone who edits that value in the database could get an invoice approved. Re-checking at decision time means the approval is based on the PDF itself, not on something stored.
 
 ## Where the engine caught mistakes in my answer key
-Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
+Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. I fixed my answer key afterwards (commit 8b81de6). Both versions are in the git history.
 
 - **inv_02**
   - What I had: hold because the invoice asks to change bank details, and "no approval limit defined".

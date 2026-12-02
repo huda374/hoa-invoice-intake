@@ -5,23 +5,22 @@
 | Tool | Used for |
 |---|---|
 | Claude Code (Claude Sonnet 5.5), in the terminal | Planning, reading the data and PDFs, writing the schema, ingestion, extraction, rules, tests, the web app and the docs. Worked in phases, stopping at a checkpoint after each one for the user to review. |
-| Claude (chat, claude.ai)
-My second reviewer. I pasted Claude Code's plans and checkpoint reports into a separate chat and used it to question them, spot gaps and explain things I didn't follow. It also helped me draft this file, the "Why" lines in my corrections log, my Task 4 plan and my video script. I edited all of these and decided what stayed. |
+| Claude (chat, claude.ai) | My second reviewer. I pasted Claude Code's plans and checkpoint reports into a separate chat and used it to question them, spot gaps and explain things I didn't follow. It also helped me draft this file, the "Why" lines in my corrections log, my Task 4 plan and my video script. I edited all of these and decided what stayed. |
 | Anthropic API, `claude-opus-5-5` | **Inside the product:** reads each invoice PDF into a strict JSON schema. It only reads. It never decides. |
 | Supabase (via its MCP tools and the supabase-js client) | Database, storage, auth. Applying migrations and checking row counts and policies. |
 | Vercel (CLI) | Deploying the app and setting environment variables. |
 | Playwright (browser automation) | Opening the live site to check pages, log in and release one invoice (the test record was removed afterwards). |
 | context7 and the vendor docs tools | Looking up current Next.js 16 and Supabase SSR conventions. |
-|Skills
-frontend-design, mostly for its plain-language and accessibility guidance. I overrode its "be distinctive" direction because this is an internal payables tool and clarity matters more than looks.
+| Skills | claude-api skill, used by Claude Code when writing the Anthropic API call. I installed frontend-design but it wasn't used; the design followed my kickoff prompt. |
 
 The live app does not call any LLM. It only shows results stored by the pipeline.
 
 ## How I worked with the AI
 I gave Claude Code one kickoff prompt (docs/kickoff-prompt.md) that split the work into phases with a stop after each one.
 Before the engine existed, I made my own decision for all 13 invoices in a spreadsheet (data/my_expected_decisions.csv). Claude Code was told not to open it until the engine and tests were done. Then we compared.
-Every time I corrected or overruled Claude Code, it logged it in docs/ai-corrections-log.md. I wrote the "Why" for each entry myself.
-Raw data files were locked with a deny rule, so the AI couldn't edit them. It also couldn't read .env, so it never saw my keys.
+I made my answer key in a Google Sheet before the build started, but only committed it to git later, so the commit date is after the engine. The Google Sheet's version history shows when I made it.
+Every time I corrected or overruled Claude Code, it logged it in docs/ai-corrections-log.md. I drafted the 'Why' for each entry with help from Claude chat, then edited them so they reflect my own reasoning.
+Raw data files were protected with a deny rule, so Claude's edit tool couldn't change them. It also couldn't read .env, so it never saw my keys.
 
 ## What the AI was and was not trusted with
 
@@ -37,14 +36,14 @@ Raw data files were locked with a deny rule, so the AI couldn't edit them. It al
 - Looked at the actual tables in Supabase (NULLs for missing limits and dates, 13 vendors after merges, work order completion dates).
 - Compared the engine's 13 decisions against my own answer key and resolved every disagreement.
 - Used the live app myself, logged out and logged in, including releasing/rejecting a held invoice.
-- Had a fresh agent rebuild everything from an empty Supabase project to prove the README steps work.
+- Had a fresh agent rebuild the pipeline from an empty Supabase project (migrations, ingest twice, extract, decide, tests) to check it runs from scratch.
 - Reviewed git history and secret scans before making the repo public.
 
 ## Where I rejected or corrected AI (main ones)
 
 Full list with reasons in `docs/ai-corrections-log.md`.
 
-1. The cross-check was passing when it hadn't checked anything. Claude Code reported "all 13 extractions confirmed, none disagreed." I asked what happens when the regex finds nothing. It turned out that if both the model and the regex found nothing, that counted as agreement, and the invoice date could "match" a work date by accident. A check that passes when there's nothing to check isn't a check. Now a field only counts as confirmed when both sides actually found it and it's the same; otherwise confidence drops and the invoice is held. Tests cover each case.
+1. The cross-check was passing when it hadn't checked anything. Claude Code reported all 13 extractions confirmed, none disagreed. I asked what happens when the regex finds nothing. It turned out that if both the model and the regex found nothing, that counted as agreement, and the invoice date could "match" a work date by accident. A check that passes when there's nothing to check isn't a check. Now a field only counts as confirmed when both sides actually found it and it's the same; otherwise confidence drops and the invoice is held. Tests cover each case.
 2. Rule 5 ignored who approved the work order. Claude Code's first version only checked invoice total ≤ work order approved amount. The brief says a board-approved work order can go over the manager limit, which tells me a manager-approved one can't. If the approval itself wasn't valid, comparing against it means nothing. I added: manager-approved over the association's limit fails, and manager-approved with an unknown limit is "unknown", so it's held. No work order in this data hits that case, but it's in the code and tested. It's documented as my assumption.
 3. "Failed" and "unknown" were being mixed together. When an invoice has no work order (inv_03), rules 2–5 can't be checked at all. The AI was going to count them as failed. I changed it so they're "unknown – not evaluated: no matched work order", and later split the output into separate failed_rules and unknown_rules columns. Both still hold the invoice, but a reviewer needs to know what was checked and what couldn't be.
 4. Insurance date when two dates exist. Rule 7 is about whether the vendor was insured on the day of the work. If the invoice and the work order give different dates, the AI would have picked one. I made it check both and fail if either fails, and log the mismatch.
@@ -52,7 +51,7 @@ Full list with reasons in `docs/ai-corrections-log.md`.
 
 
 ## Where the engine caught mistakes in my answer key
-Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. The answer key file is left as written; the user will fix it.
+Found when the engine's output was compared with `data/my_expected_decisions.csv`. All 13 final decisions matched. In these three the engine's reasons were right and the answer key's were wrong. I fixed my answer key afterwards (commit 8b81de6). Both versions are in the git history.
 
 - **inv_02**
   - What I had: hold because the invoice asks to change bank details, and "no approval limit defined".
